@@ -11,6 +11,34 @@ const tasks = new Map();
 
 const STATUSES = new Set(['open', 'in_progress', 'done']);
 
+/**
+ * Origins allowed to call this API from a browser. The board runs on port
+ * 3000, the API on 3001, so a cross-origin request is normal in development.
+ * Kept as an explicit allowlist rather than `*` so this stays safe if the API
+ * is ever exposed beyond localhost.
+ */
+const ALLOWED_ORIGINS = new Set([
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+]);
+
+/**
+ * Echo the request's origin back when it is on the allowlist, and describe the
+ * preflight surface. Returns nothing when the origin is absent or not allowed,
+ * which makes the browser block the call.
+ * @param {import('node:http').IncomingMessage} req
+ * @param {import('node:http').ServerResponse} res
+ */
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin || !ALLOWED_ORIGINS.has(origin)) return;
+  res.setHeader('access-control-allow-origin', origin);
+  res.setHeader('vary', 'origin');
+  res.setHeader('access-control-allow-methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+  res.setHeader('access-control-allow-headers', 'content-type');
+  res.setHeader('access-control-max-age', '86400');
+}
+
 /** @param {import('node:http').ServerResponse} res */
 function sendJson(res, statusCode, body) {
   const payload = JSON.stringify(body);
@@ -43,6 +71,15 @@ async function readJsonBody(req) {
 export function createApp() {
   return createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
+
+    applyCors(req, res);
+
+    // The browser sends this before any PATCH/DELETE or JSON POST. Answering
+    // with the headers above and no body is all it needs.
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204).end();
+      return;
+    }
 
     if (url.pathname === '/health') {
       return sendJson(res, 200, { status: 'ok', uptime: process.uptime() });

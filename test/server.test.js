@@ -105,3 +105,36 @@ test('deletes a task and returns 404 afterwards', async () => {
     assert.equal(missing.status, 404);
   });
 });
+
+test('answers the browser preflight with CORS headers for an allowed origin', async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/tasks`, {
+      method: 'OPTIONS',
+      headers: { origin: 'http://localhost:3000' },
+    });
+    assert.equal(res.status, 204);
+    assert.equal(res.headers.get('access-control-allow-origin'), 'http://localhost:3000');
+    assert.match(res.headers.get('access-control-allow-methods') ?? '', /PATCH/);
+  });
+});
+
+test('echoes the origin on a normal request from an allowed origin', async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/tasks`, {
+      headers: { origin: 'http://127.0.0.1:3000' },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('access-control-allow-origin'), 'http://127.0.0.1:3000');
+    assert.equal(res.headers.get('vary'), 'origin');
+  });
+});
+
+test('sends no CORS headers to an origin that is not allowed', async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/tasks`, {
+      headers: { origin: 'http://evil.example.com' },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('access-control-allow-origin'), null);
+  });
+});
