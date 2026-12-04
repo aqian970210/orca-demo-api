@@ -1,0 +1,12 @@
+{
+  "name": "orca-demo-api",
+  "version": "0.1.0",
+  "description": "Minimal task API used to demo Orca's parallel repository workflow",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "license": "MIT"
+}
