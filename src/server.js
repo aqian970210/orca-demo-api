@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 
 /**
  * In-memory task store. Deliberately dependency-free so the demo repo runs
@@ -116,7 +117,10 @@ export function createApp() {
 }
 
 // Only listen when executed directly, not when imported by tests.
-if (process.argv[1] && import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}`) {
+const isEntryPoint =
+  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isEntryPoint) {
   const port = Number(process.env.PORT ?? 3001);
   createApp().listen(port, () => {
     console.log(`orca-demo-api listening on http://localhost:${port}`);
